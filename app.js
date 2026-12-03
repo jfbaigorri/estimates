@@ -1,0 +1,229 @@
+const input = document.querySelector('#query');
+const status = document.querySelector('#status');
+const results = document.querySelector('#results');
+const language = document.querySelector('#language');
+const translations = {
+  es: {
+    locale: 'es-CL',
+    title: 'Estimaciones',
+    heading: 'Consulta de estimaciones',
+    query: 'Marca o modelo del equipo',
+    example: 'Ej. Liebherr L586',
+    results: 'Estimaciones encontradas',
+    browse: count => 'Busca entre ' + count + ' estimaciones.',
+    found: count => count + (count === 1 ? ' estimación encontrada.' : ' estimaciones encontradas.'),
+    limit: ' Especifica el modelo para ver menos resultados.',
+    none: 'Sin coincidencias. Prueba con la marca y el código del modelo.',
+    missing: 'Sin dato en la estimación',
+    share: 'Compartir',
+    copy: 'Copiar texto',
+    copyLabel: 'Texto de la estimación',
+    shareFailed: 'Puedes usar Copiar texto y pegarlo en WhatsApp.',
+    copied: 'Texto copiado.',
+    copyManually: 'Copia el texto seleccionado.',
+    unknownDate: 'Fecha sin identificar',
+    gallons: 'Galones de NF-40',
+    gallonUnit: ' gal EE. UU.',
+    nozzles: 'Boquillas',
+    tanks: 'Estanques',
+    perTank: ' gal c/u',
+    page: 'pág.',
+    note: 'Referencia para cotización. El diseño final requiere evaluar el riesgo del vehículo específico.'
+  },
+  en: {
+    locale: 'en-US',
+    title: 'Estimates',
+    heading: 'Find an estimate',
+    query: 'Equipment make or model',
+    example: 'e.g. Liebherr L586',
+    results: 'Matching estimates',
+    browse: count => 'Search ' + count + ' estimates.',
+    found: count => count + (count === 1 ? ' estimate found.' : ' estimates found.'),
+    limit: ' Enter a more specific model to narrow the results.',
+    none: 'No matches. Try the make and model code.',
+    missing: 'Unavailable in the estimate',
+    share: 'Share',
+    copy: 'Copy text',
+    copyLabel: 'Estimate text',
+    shareFailed: 'Use Copy text to paste the estimate into WhatsApp.',
+    copied: 'Text copied.',
+    copyManually: 'Copy the selected text.',
+    unknownDate: 'Date unavailable',
+    gallons: 'NF-40 gallons',
+    gallonUnit: ' US gal',
+    nozzles: 'Nozzles',
+    tanks: 'Tanks',
+    perTank: ' gal each',
+    page: 'p.',
+    note: 'For quotation purposes. Final design requires a risk assessment of the specific vehicle.'
+  }
+};
+let t;
+
+function normalize(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const index = catalogo.map(record => ({
+  record,
+  key: normalize(record.name + ' ' + record.estimate)
+}));
+
+function element(tag, value) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  return node;
+}
+
+function metric(label, lines) {
+  const group = element('div');
+  const value = element('dd');
+  if (lines.length === 1) {
+    value.textContent = lines[0];
+  } else if (lines.length) {
+    const list = element('ul');
+    list.append(...lines.map(line => element('li', line)));
+    value.append(list);
+  } else {
+    value.textContent = t.missing;
+  }
+  group.append(element('dt', label), value);
+  return group;
+}
+
+function resultActions(message) {
+  const actions = element('div');
+  actions.className = 'actions';
+  const share = element('button', t.share);
+  const copy = element('button', t.copy);
+  share.type = copy.type = 'button';
+  const feedback = element('p');
+  feedback.className = 'feedback';
+  feedback.setAttribute('role', 'status');
+  const manualCopy = element('textarea');
+  manualCopy.hidden = true;
+  manualCopy.readOnly = true;
+  manualCopy.rows = 6;
+  manualCopy.value = message;
+  manualCopy.setAttribute('aria-label', t.copyLabel);
+
+  share.addEventListener('click', async () => {
+    feedback.textContent = '';
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ text: message }))) {
+      try {
+        await navigator.share({ text: message });
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          feedback.textContent = t.shareFailed;
+        }
+      }
+      return;
+    }
+    window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+  });
+
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+      manualCopy.hidden = true;
+      feedback.textContent = t.copied;
+    } catch {
+      manualCopy.hidden = false;
+      manualCopy.focus();
+      manualCopy.select();
+      feedback.textContent = t.copyManually;
+    }
+  });
+
+  actions.append(share, copy);
+  return [actions, feedback, manualCopy];
+}
+
+function renderRecord(record, open) {
+  const card = element('details');
+  card.open = open;
+  const heading = element('summary', record.name);
+  const units = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 });
+  const date = record.date ? new Intl.DateTimeFormat(t.locale, {
+    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC'
+  }).format(new Date(record.date)) : t.unknownDate;
+  heading.append(element('small', record.estimate ? date + ' · ' + record.estimate : date));
+  const fields = [
+    [t.gallons, record.agent.length ? [units.format(record.gallons) + t.gallonUnit] : []],
+    [t.nozzles, record.nozzles.map(([qty, model, part]) => qty + ' × ' + model + ' · P/N ' + part)],
+    [t.tanks, record.tanks.map(([qty, model, part, , capacity]) =>
+      qty + ' × ' + model + (capacity === null ? '' : ' · ' + units.format(capacity) + t.perTank) + ' · P/N ' + part)]
+  ];
+  const specs = element('dl');
+  specs.append(...fields.map(([label, lines]) => metric(label, lines)));
+  const pages = [...new Set([...record.agent.map(p => p[3]), ...record.nozzles.map(p => p[3]), ...record.tanks.map(p => p[3])])].sort((a,b) => a-b);
+  const source = element('p', record.file + ' · ' + t.page + ' ' + pages.join(', ') + ' · ' + record.folder);
+  source.className = 'source';
+  const note = element('p', t.note);
+  note.className = 'source';
+  const message = [
+    record.name + ' · ' + date + (record.estimate ? ' · ' + record.estimate : ''),
+    ...fields.map(([label, lines]) => label + ': ' + (lines.join(' / ') || t.missing)),
+    '',
+    source.textContent,
+    note.textContent
+  ].join('\n');
+  card.append(heading, specs, ...resultActions(message), source, note);
+  return card;
+}
+
+function render() {
+  const search = normalize(input.value);
+  const tokens = search.split(' ').filter(Boolean);
+  const compact = search.replaceAll(' ', '');
+  results.replaceChildren();
+  if (!tokens.length) {
+    status.textContent = t.browse(catalogo.length);
+    return;
+  }
+
+  const matches = index.filter(({key}) => tokens.every(token => key.includes(token)) ||
+    key.replaceAll(' ', '').includes(compact));
+  const displayLimit = 30;
+  status.textContent = matches.length
+    ? t.found(matches.length) +
+      (matches.length > displayLimit ? t.limit : '')
+    : t.none;
+  results.append(...matches.slice(0, displayLimit).map(({record}, i) =>
+    renderRecord(record, i === 0 && (matches.length === 1 || matches.every(match => match.record.name === record.name)))));
+}
+
+function setLanguage(value) {
+  const selected = value === 'en' ? 'en' : 'es';
+  t = translations[selected];
+  language.value = selected;
+  document.documentElement.lang = selected;
+  document.title = t.title;
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').content = t.title;
+  document.querySelector('#brand-title').textContent = t.title;
+  document.querySelector('h1').textContent = t.heading;
+  document.querySelector('label[for="query"]').textContent = t.query;
+  input.placeholder = t.example;
+  results.setAttribute('aria-label', t.results);
+  render();
+}
+
+let savedLanguage;
+try {
+  savedLanguage = localStorage.getItem('estimates-language');
+} catch {
+  // The selector still works if the browser blocks storage.
+}
+language.disabled = false;
+input.disabled = false;
+input.addEventListener('input', render);
+language.addEventListener('change', () => {
+  setLanguage(language.value);
+  try {
+    localStorage.setItem('estimates-language', language.value);
+  } catch {
+    // The current selection remains active for this visit.
+  }
+});
+setLanguage(savedLanguage);
