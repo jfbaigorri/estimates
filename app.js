@@ -17,6 +17,7 @@ const translations = {
     locale: 'es-CL',
     title: 'Estimaciones',
     heading: 'Consulta de estimaciones',
+    credit: 'Creado y diseñado por Jorge Baigorri.',
     disclaimer: 'Este sitio es de prueba y no es una página oficial de ANSUL ni de Johnson Controls.',
     query: 'Marca o modelo del equipo',
     example: 'Ej. Liebherr L586',
@@ -51,6 +52,7 @@ const translations = {
     locale: 'en-US',
     title: 'Estimates',
     heading: 'Find an estimate',
+    credit: 'Created and designed by Jorge Baigorri.',
     disclaimer: 'This is a test site. It is not an official ANSUL or Johnson Controls website.',
     query: 'Equipment make or model',
     example: 'e.g. Liebherr L586',
@@ -268,6 +270,7 @@ function setLanguage(value) {
   document.querySelector('meta[name="apple-mobile-web-app-title"]').content = t.title;
   document.querySelector('#brand-title').textContent = t.title;
   document.querySelector('h1').textContent = t.heading;
+  document.querySelector('#site-credit').textContent = t.credit;
   document.querySelector('#disclaimer').textContent = t.disclaimer;
   document.querySelector('label[for="query"]').textContent = t.query;
   input.placeholder = t.example;
