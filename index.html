@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Estimaciones">
 <style>
 :root{font:16px/1.5 system-ui,sans-serif;color:#172344;background:#f1f4fc;color-scheme:light}
-*{box-sizing:border-box}body{margin:0}header{background:white;border-bottom:4px solid #172e9e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}main{flex:1}header{background:white;border-bottom:4px solid #172e9e}
 .wrap{width:min(100% - 2rem,52rem);margin:auto}header .wrap{display:flex;align-items:center;gap:1rem;padding:1rem 0}
 header img{width:clamp(7.5rem,28vw,10rem);height:auto}header span{font-weight:700;color:#172e9e}
 #language{margin-left:auto;min-height:44px;font:inherit;color:#172e9e;background:white;border:1px solid #7380a4;border-radius:.5rem;padding:.35rem .65rem}
@@ -31,6 +31,7 @@ dl div{padding:.75rem;background:#eef2ff;border-radius:.5rem}dt{font-size:.9rem;
 .feedback{font-size:.875rem;color:#4a577a;margin:0}
 .feedback:not(:empty){margin-top:.5rem}
 textarea{width:100%;margin-top:.5rem;padding:.6rem;font:inherit;border:1px solid #7380a4;border-radius:.5rem}
+footer{border-top:1px solid #cbd3eb;color:#4a577a;font-size:.875rem}footer .wrap{padding:1rem 0}
 @media(max-width:39rem){main{padding:1.75rem 0}dl{grid-template-columns:1fr}}
 </style>
 </head>
@@ -52,6 +53,7 @@ textarea{width:100%;margin-top:.5rem;padding:.6rem;font:inherit;border:1px solid
 <section id="results" aria-label="Estimaciones encontradas"></section>
 </div>
 </main>
+<footer><div class="wrap" id="site-credit">Creado y diseñado por Jorge Baigorri.</div></footer>
 <script src="app.js"></script>
 </body>
 </html>
