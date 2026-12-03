@@ -1,12 +1,9 @@
 # Estimaciones / Estimates
 
-Buscador de estimaciones ANSUL en español e inglés. Abre `index.html` para probarlo. La app funciona como sitio estático y se puede alojar sin compilar.
+Versión bilingüe para alojamiento estático. Descomprime el ZIP y sube los archivos a la raíz del repositorio. Retira el antiguo `catalogo.js` de la rama publicada y vuelve a desplegar. Si el catálogo anterior estuvo accesible, puede quedar en el historial o en copias ajenas.
 
-Sube los archivos descomprimidos a la raíz de tu repositorio. Para GitHub Pages, configura la publicación desde la raíz de la rama `main`.
+Abre el sitio por HTTPS o prueba en tu equipo ejecutando `python3 -m http.server 8000` en la carpeta descomprimida y visitando `http://localhost:8000`.
 
-## Archivos
+`catalogo.enc` está cifrado con AES-256-GCM. La clave se deriva con PBKDF2-SHA-256, 600 000 iteraciones y una sal aleatoria. La contraseña se entrega aparte. Compártela por un canal separado del repositorio.
 
-- `index.html` contiene la página y los estilos.
-- `app.js` contiene la búsqueda, las traducciones y las opciones para compartir.
-- `catalogo.js` contiene las estimaciones.
-- `ansul.png` e `icon.png` son el logo y el ícono.
+El navegador descifra el catálogo en memoria. Cualquier persona con la contraseña puede recuperar el catálogo completo. El cifrado protege esta copia frente a alguien que descarga el archivo sin conocer la contraseña.
