@@ -4,8 +4,6 @@ Buscador de estimaciones ANSUL en español e inglés. Abre `index.html` para pro
 
 Sube los archivos descomprimidos a la raíz de tu repositorio. Para GitHub Pages, configura la publicación desde la raíz de la rama `main`.
 
-`catalogo.js` contiene datos extraídos de 491 estimaciones. El sitio estático entrega el catálogo al navegador. Si lo publicas con acceso público, cualquier visitante puede descargarlo. Usa un alojamiento con control de acceso si el catálogo es de uso interno.
-
 ## Archivos
 
 - `index.html` contiene la página y los estilos.
