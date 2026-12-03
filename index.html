@@ -23,6 +23,8 @@ input:focus-visible,summary:focus-visible,button:focus-visible,textarea:focus-vi
 summary{cursor:pointer;font-weight:700}summary small{display:block;font-weight:500;color:#4a577a;padding-top:.3rem}
 dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:1rem 0}
 dl div{padding:.75rem;background:#eef2ff;border-radius:.5rem}dt{font-size:.9rem;font-weight:700;color:#172e9e}dd{margin:.25rem 0 0;overflow-wrap:anywhere}ul{padding-left:1.15rem;margin:0}li+li{margin-top:.45rem}.source{font-size:.875rem;color:#4a577a;margin-bottom:0;overflow-wrap:anywhere}
+#unlock-form button{font:inherit;font-weight:650;min-height:44px;border:0;border-radius:.5rem;padding:.5rem 1rem;margin-top:.65rem;background:#172e9e;color:white;cursor:pointer}
+#unlock-status{color:#4a577a}#unlock-status:empty{display:none}
 .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
 .actions button{font:inherit;font-weight:650;min-height:44px;border-radius:.5rem;border:1px solid #172e9e;padding:.5rem .85rem;cursor:pointer;background:#172e9e;color:white}
 .actions button+button{background:white;color:#172e9e}
@@ -37,12 +39,19 @@ textarea{width:100%;margin-top:.5rem;padding:.6rem;font:inherit;border:1px solid
 <main class="wrap">
 <h1>Consulta de estimaciones</h1>
 <p id="disclaimer" class="disclaimer">Este sitio es de prueba y no es una página oficial de ANSUL ni de Johnson Controls.</p>
+<form id="unlock-form">
+<label for="passphrase">Contraseña del catálogo</label>
+<input id="passphrase" type="password" autocomplete="current-password" required>
+<button id="unlock-button" type="submit">Abrir catálogo</button>
+<p id="unlock-status" role="status"></p>
+</form>
+<div id="search-panel" hidden>
 <label for="query">Marca o modelo del equipo</label>
 <input id="query" type="search" autocomplete="off" placeholder="Ej. Liebherr L586" disabled>
 <p id="status" role="status">Cargando estimaciones…</p>
 <section id="results" aria-label="Estimaciones encontradas"></section>
+</div>
 </main>
-<script src="catalogo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

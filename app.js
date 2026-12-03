@@ -1,9 +1,19 @@
 const input = document.querySelector('#query');
 const status = document.querySelector('#status');
 const results = document.querySelector('#results');
+const unlockForm = document.querySelector('#unlock-form');
+const passphrase = document.querySelector('#passphrase');
+const unlockButton = document.querySelector('#unlock-button');
+const unlockStatus = document.querySelector('#unlock-status');
 const language = document.querySelector('#language');
 const translations = {
   es: {
+    passphrase: 'Contraseña del catálogo',
+    unlock: 'Abrir catálogo',
+    unlocking: 'Abriendo catálogo…',
+    wrongPassword: 'Contraseña incorrecta o archivo dañado.',
+    unavailable: 'El catálogo no está disponible. Vuelve a intentarlo.',
+    secureContext: 'Abre el sitio por HTTPS o desde localhost.',
     locale: 'es-CL',
     title: 'Estimaciones',
     heading: 'Consulta de estimaciones',
@@ -32,6 +42,12 @@ const translations = {
     note: 'Referencia para cotización. El diseño final requiere evaluar el riesgo del vehículo específico.'
   },
   en: {
+    passphrase: 'Catalog password',
+    unlock: 'Unlock catalog',
+    unlocking: 'Unlocking catalog…',
+    wrongPassword: 'Incorrect password or damaged catalog file.',
+    unavailable: 'The catalog is unavailable. Try again.',
+    secureContext: 'Open the site over HTTPS or from localhost.',
     locale: 'en-US',
     title: 'Estimates',
     heading: 'Find an estimate',
@@ -67,10 +83,57 @@ function normalize(value) {
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-const index = catalogo.map(record => ({
-  record,
-  key: normalize(record.name + ' ' + record.estimate)
-}));
+let index = [];
+let unlockState = '';
+
+function showUnlockState(state) {
+  unlockState = state;
+  unlockStatus.textContent = state ? t[state] : '';
+}
+
+unlockForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (unlockButton.disabled) return;
+  if (!globalThis.crypto?.subtle) {
+    showUnlockState('secureContext');
+    return;
+  }
+  unlockButton.disabled = true;
+  showUnlockState('unlocking');
+  const password = passphrase.value;
+  try {
+    const response = await fetch('catalogo.enc');
+    if (!response.ok) throw new Error('Catalog fetch failed');
+    const payload = new Uint8Array(await response.arrayBuffer());
+    if (payload.length < 45 || payload[0] !== 1) throw new Error('Unsupported catalog format');
+    const material = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']
+    );
+    const key = await crypto.subtle.deriveKey({
+      name: 'PBKDF2', hash: 'SHA-256', salt: payload.subarray(1, 17), iterations: 600000
+    }, material, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    const decoded = await crypto.subtle.decrypt({
+      name: 'AES-GCM', iv: payload.subarray(17, 29)
+    }, key, payload.subarray(29));
+    const records = JSON.parse(new TextDecoder().decode(decoded));
+    index = records.map(record => ({
+      record,
+      key: normalize(record.name + ' ' + record.estimate)
+    }));
+    passphrase.value = '';
+    unlockForm.hidden = true;
+    document.querySelector('#search-panel').hidden = false;
+    input.disabled = false;
+    render();
+    input.focus();
+  } catch (error) {
+    showUnlockState(error.name === 'OperationError' ? 'wrongPassword' : 'unavailable');
+    passphrase.focus();
+    passphrase.select();
+  } finally {
+    unlockButton.disabled = false;
+  }
+});
 
 function element(tag, value) {
   const node = document.createElement(tag);
@@ -181,7 +244,7 @@ function render() {
   const compact = search.replaceAll(' ', '');
   results.replaceChildren();
   if (!tokens.length) {
-    status.textContent = t.browse(catalogo.length);
+    status.textContent = t.browse(index.length);
     return;
   }
 
@@ -208,6 +271,9 @@ function setLanguage(value) {
   document.querySelector('#disclaimer').textContent = t.disclaimer;
   document.querySelector('label[for="query"]').textContent = t.query;
   input.placeholder = t.example;
+  document.querySelector('label[for="passphrase"]').textContent = t.passphrase;
+  unlockButton.textContent = t.unlock;
+  showUnlockState(unlockState);
   results.setAttribute('aria-label', t.results);
   render();
 }
@@ -219,7 +285,6 @@ try {
   // The selector still works if the browser blocks storage.
 }
 language.disabled = false;
-input.disabled = false;
 input.addEventListener('input', render);
 language.addEventListener('change', () => {
   setLanguage(language.value);
