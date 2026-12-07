@@ -27,7 +27,6 @@ const translations = {
     hide: 'Ocultar',
     clear: 'Borrar',
     latest: 'Más reciente',
-    older: 'Anterior',
     order: ' · la más reciente primero',
     source: 'Fuente',
     example: 'Ej. Caterpillar 966',
@@ -46,8 +45,6 @@ const translations = {
     copied: 'Texto copiado.',
     copyManually: 'Copia el texto seleccionado.',
     unknownDate: 'Fecha sin identificar',
-    gallons: 'Galones de NF-40',
-    gallonUnit: ' gal EE. UU.',
     nozzles: 'Boquillas',
     tanks: 'Estanques',
     perTank: ' gal c/u',
@@ -70,7 +67,6 @@ const translations = {
     hide: 'Hide',
     clear: 'Clear',
     latest: 'Most recent',
-    older: 'Earlier',
     order: ' · newest first',
     source: 'Source',
     example: 'e.g. Caterpillar 966',
@@ -89,8 +85,6 @@ const translations = {
     copied: 'Text copied.',
     copyManually: 'Copy the selected text.',
     unknownDate: 'Date unavailable',
-    gallons: 'NF-40 gallons',
-    gallonUnit: ' US gal',
     nozzles: 'Nozzles',
     tanks: 'Tanks',
     perTank: ' gal each',
@@ -171,10 +165,10 @@ function element(tag, value) {
   return node;
 }
 
-function metric(label, items, total = '') {
+function metric(label, items) {
   const group = element('div');
   group.className = 'metric';
-  const value = element('dd', total);
+  const value = element('dd');
   if (items.length) {
     const list = element('ul');
     for (const {description, part} of items) {
@@ -185,7 +179,7 @@ function metric(label, items, total = '') {
       list.append(line);
     }
     value.append(list);
-  } else if (!total) {
+  } else {
     value.textContent = t.missing;
   }
   group.append(element('dt', label), value);
@@ -240,7 +234,7 @@ function resultActions(message) {
   return [actions, feedback, manualCopy];
 }
 
-function renderRecord(record, latestDate) {
+function renderRecord(record) {
   const card = element('article');
   card.className = 'estimate';
   const heading = element('header');
@@ -255,17 +249,12 @@ function renderRecord(record, latestDate) {
   identity.append(element('h2', record.name), meta);
   heading.append(identity);
   if (record.date) {
-    const latest = record.date === latestDate;
-    const badge = element('span', latest ? t.latest : t.older);
-    badge.className = latest ? 'badge badge-latest' : 'badge';
+    const badge = element('span', t.latest);
+    badge.className = 'badge badge-latest';
     heading.append(badge);
   }
 
-  const total = record.agent.length ? units.format(record.gallons) + t.gallonUnit : '';
   const fields = [
-    [t.gallons, record.agent.map(([qty, gallons, part]) => ({
-      description: qty + ' × ' + units.format(gallons) + t.gallonUnit, part
-    })), total],
     [t.nozzles, record.nozzles.map(([qty, model, part]) => ({
       description: qty + ' × ' + model, part
     }))],
@@ -274,15 +263,14 @@ function renderRecord(record, latestDate) {
     }))]
   ];
   const specs = element('dl');
-  specs.append(...fields.map(([label, items, amount]) => metric(label, items, amount)));
-  const pages = [...new Set([...record.agent.map(p => p[3]), ...record.nozzles.map(p => p[3]), ...record.tanks.map(p => p[3])])].sort((a,b) => a-b);
+  specs.append(...fields.map(([label, items]) => metric(label, items)));
+  const pages = [...new Set([...record.nozzles.map(p => p[3]), ...record.tanks.map(p => p[3])])].sort((a,b) => a-b);
   const source = element('p', t.source + ': ' + record.file + ' · ' + t.page + ' ' + pages.join(', ') + ' · ' + record.folder);
   source.className = 'source';
   const message = [
     record.name + ' · ' + meta.textContent,
-    ...fields.map(([label, items, amount]) => {
+    ...fields.map(([label, items]) => {
       const values = items.map(({description, part}) => description + ' · P/N ' + part);
-      if (amount) values.unshift(amount);
       return label + ': ' + (values.join(' / ') || t.missing);
     }),
     '',
@@ -308,19 +296,20 @@ function render() {
   const matches = index.filter(({key}) => tokens.every(token => key.includes(token)) ||
     key.replaceAll(' ', '').includes(compact))
     .sort((a, b) => b.record.date.localeCompare(a.record.date));
-  const displayLimit = 30;
-  status.textContent = matches.length
-    ? t.found(matches.length) + (matches.length > 1 ? t.order : '') +
-      (matches.length > displayLimit ? t.limit : '')
-    : t.none;
-  const latestDates = new Map();
-  for (const {record} of matches) {
+  const models = new Set();
+  const latest = matches.filter(({record}) => {
     const model = normalize(record.name);
-    if (!latestDates.has(model)) latestDates.set(model, record.date);
-  }
-  results.append(...matches.slice(0, displayLimit).map(({record}) =>
-    renderRecord(record, latestDates.get(normalize(record.name)))));
-  quoteNote.hidden = !matches.length;
+    if (models.has(model)) return false;
+    models.add(model);
+    return true;
+  });
+  const displayLimit = 30;
+  status.textContent = latest.length
+    ? t.found(latest.length) + (latest.length > 1 ? t.order : '') +
+      (latest.length > displayLimit ? t.limit : '')
+    : t.none;
+  results.append(...latest.slice(0, displayLimit).map(({record}) => renderRecord(record)));
+  quoteNote.hidden = !latest.length;
 }
 
 function setLanguage(value) {
@@ -390,17 +379,17 @@ const clearPart = document.querySelector('#clear-part');
 const partText = {
   es: {
     modes: 'Tipo de búsqueda', equipment: 'Por equipo', parts: 'Por número de parte',
-    label: 'Número de parte', example: 'Ej. 448640 o A16381', results: 'Números de parte encontrados',
+    label: 'Nombre o número de parte', example: 'Ej. LVS-5, nozzle o 448640', results: 'Partes encontradas', manual: 'Manual',
     loading: 'Cargando el índice de los manuales…', unavailable: 'No se pudo abrir el índice. Vuelve a seleccionar Por número de parte para reintentar.',
-    hint: 'Escribe al menos 2 caracteres del número de parte.', none: 'Sin coincidencias en los manuales indexados.',
+    hint: 'Escribe al menos 2 caracteres del nombre o número de parte.', none: 'Sin coincidencias en los manuales indexados.',
     count: n => n === 1 ? '1 número de parte encontrado' : n + ' números de parte encontrados',
     limit: ' · escribe más caracteres para acotar la búsqueda', pages: 'pág. PDF'
   },
   en: {
     modes: 'Search type', equipment: 'By equipment', parts: 'By part number',
-    label: 'Part number', example: 'e.g. 448640 or A16381', results: 'Matching part numbers',
+    label: 'Part name or number', example: 'e.g. LVS-5, nozzle or 448640', results: 'Matching parts', manual: 'Manual',
     loading: 'Loading the manual index…', unavailable: 'Could not open the index. Select By part number again to retry.',
-    hint: 'Enter at least 2 characters of the part number.', none: 'No matches in the indexed manuals.',
+    hint: 'Enter at least 2 characters of the part name or number.', none: 'No matches in the indexed manuals.',
     count: n => n === 1 ? '1 part number found' : n + ' part numbers found',
     limit: ' · enter more characters to narrow the results', pages: 'PDF p.'
   }
@@ -421,37 +410,76 @@ function translateParts() {
   renderParts();
 }
 
+function describeManual(source, labels) {
+  return labels.manual + ': ' + source.file + ' · ' + labels.pages + ' ' + source.pages.join(', ');
+}
+
+function partAliases(description) {
+  const words = [
+    [/\bnozzles?\b/, 'boquilla boquillas'],
+    [/\btanks?\b/, 'estanque estanques tanque tanques'],
+    [/\bbrackets?\b/, 'soporte soportes'],
+    [/\bcables?\b/, 'cable cables'],
+    [/\bvalves?\b/, 'valvula valvulas'],
+    [/\bcartridges?\b/, 'cartucho cartuchos'],
+    [/\bhoses?\b/, 'manguera mangueras'],
+    [/\bactuators?\b/, 'actuador actuadores'],
+    [/\bagents?\b/, 'agente agentes']
+  ];
+  return words.filter(([pattern]) => pattern.test(description)).map(([, aliases]) => aliases).join(' ');
+}
+
 function renderParts() {
   const labels = partText[language.value];
-  const term = partInput.value.replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const query = normalize(partInput.value);
+  const term = query.replaceAll(' ', '').toUpperCase();
+  const tokens = query.split(' ');
   clearPart.hidden = !partInput.value;
   partResults.replaceChildren();
   if (!parts || term.length < 2) {
     partStatus.textContent = parts ? labels.hint : labels[partLoad];
     return;
   }
-  const matches = parts.filter(record => record.number.includes(term));
-  matches.sort((a, b) => {
-    const rank = code => code === term ? 0 : code.startsWith(term) ? 1 : 2;
-    return rank(a.number) - rank(b.number);
-  });
+  const matches = parts.flatMap(record => {
+    const description = normalize(record.description);
+    const name = description + ' ' + partAliases(description);
+    if (record.number === term) return [{record, rank: 0}];
+    if (record.number.startsWith(term)) return [{record, rank: 1}];
+    if (record.number.includes(term)) return [{record, rank: 2}];
+    const compactName = description.replaceAll(' ', '');
+    if (tokens.every(token => name.includes(token) || compactName.includes(token))) {
+      return [{record, rank: 3}];
+    }
+    return [];
+  }).sort((a, b) => a.rank - b.rank);
   const limit = 12;
   partStatus.textContent = matches.length
     ? labels.count(matches.length) + (matches.length > limit ? labels.limit : '')
     : labels.none;
-  for (const record of matches.slice(0, limit)) {
+  for (const {record} of matches.slice(0, limit)) {
     const item = element('li');
-    const entry = element('details');
-    const title = element('summary');
+    const expandable = record.sources.length > 1;
+    const title = element(expandable ? 'summary' : 'div');
     title.append(element('strong', record.number), element('span', record.description));
-    const sources = element('ul');
-    sources.className = 'part-sources';
-    for (const source of record.sources) {
-      sources.append(element('li', source.file + ' · ' + labels.pages + ' ' + source.pages.join(', ')));
+    const sourceLine = element('span', describeManual(record.sources[0], labels));
+    sourceLine.className = 'part-manual';
+    title.append(sourceLine);
+
+    if (expandable) {
+      const entry = element('details');
+      const sources = element('ul');
+      sources.className = 'part-sources';
+      for (const source of record.sources.slice(1)) {
+        sources.append(element('li', describeManual(source, labels)));
+      }
+      entry.append(title, sources);
+      entry.open = matches.length === 1;
+      item.append(entry);
+    } else {
+      title.className = 'part-single';
+      title.tabIndex = 0;
+      item.append(title);
     }
-    entry.append(title, sources);
-    entry.open = matches.length === 1;
-    item.append(entry);
     partResults.append(item);
   }
 }
@@ -481,7 +509,7 @@ partsMode.addEventListener('click', () => selectSearchMode(true));
 partInput.addEventListener('input', renderParts);
 partInput.addEventListener('keydown', event => {
   if (event.key !== 'ArrowDown') return;
-  const first = partResults.querySelector('summary');
+  const first = partResults.querySelector('summary, .part-single');
   if (!first) return;
   event.preventDefault();
   first.focus();

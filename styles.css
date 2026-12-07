@@ -93,7 +93,7 @@ button:disabled { opacity: .65; cursor: wait; }
 .estimate-meta { margin: .25rem 0 0; color: var(--muted); font-size: .875rem; }
 .badge { padding: .25rem .65rem; border-radius: 1rem; color: #434c60; background: #e9edf3; font-size: .8125rem; font-weight: 750; }
 .badge-latest { color: #135a3a; background: #dbf3e6; }
-dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
 .metric { min-width: 0; padding: .85rem; border-radius: 12px; background: var(--canvas); }
 dt { margin-bottom: .35rem; color: var(--navy); font-size: .8125rem; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
 dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
@@ -128,3 +128,6 @@ footer .wrap { padding: .8rem 0 calc(.8rem + env(safe-area-inset-bottom)); }
 .part-results summary strong { color:var(--navy); margin-right:.7rem; font-variant-numeric:tabular-nums; }
 .part-sources { padding:0 .9rem .75rem; color:var(--muted); font-size:.875rem; overflow-wrap:anywhere; }
 .part-sources li + li { margin-top:.45rem; }
+.part-single { min-height:48px; padding:.7rem .9rem; overflow-wrap:anywhere; }
+.part-single strong { color:var(--navy); margin-right:.7rem; font-variant-numeric:tabular-nums; }
+.part-manual { display:block; margin-top:.3rem; color:var(--muted); font-size:.875rem; }
