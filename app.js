@@ -6,6 +6,10 @@ const passphrase = document.querySelector('#passphrase');
 const unlockButton = document.querySelector('#unlock-button');
 const unlockStatus = document.querySelector('#unlock-status');
 const language = document.querySelector('#language');
+const intro = document.querySelector('#intro');
+const clearQuery = document.querySelector('#clear-query');
+const togglePassword = document.querySelector('#toggle-password');
+const quoteNote = document.querySelector('#quote-note');
 const translations = {
   es: {
     passphrase: 'Contraseña del catálogo',
@@ -17,13 +21,21 @@ const translations = {
     locale: 'es-CL',
     title: 'Estimaciones',
     heading: 'Consulta de estimaciones',
-    credit: 'Creado y diseñado por Jorge Baigorri.',
-    disclaimer: 'Este sitio es de prueba y no es una página oficial de ANSUL ni de Johnson Controls.',
+    intro: 'Ingresa la contraseña para abrir el catálogo.',
+    help: '¿Sin contraseña? Solicítala a tu administrador.',
+    show: 'Mostrar',
+    hide: 'Ocultar',
+    clear: 'Borrar',
+    latest: 'Más reciente',
+    older: 'Anterior',
+    order: ' · la más reciente primero',
+    source: 'Fuente',
+    example: 'Ej. Caterpillar 966',
+    disclaimer: 'Sitio de prueba: no es una página oficial de ANSUL ni de Johnson Controls.',
     query: 'Marca o modelo del equipo',
-    example: 'Ej. Liebherr L586',
     results: 'Estimaciones encontradas',
     browse: count => 'Busca entre ' + count + ' estimaciones.',
-    found: count => count + (count === 1 ? ' estimación encontrada.' : ' estimaciones encontradas.'),
+    found: count => count + (count === 1 ? ' estimación encontrada' : ' estimaciones encontradas'),
     limit: ' Especifica el modelo para ver menos resultados.',
     none: 'Sin coincidencias. Prueba con la marca y el código del modelo.',
     missing: 'Sin dato en la estimación',
@@ -52,13 +64,21 @@ const translations = {
     locale: 'en-US',
     title: 'Estimates',
     heading: 'Find an estimate',
-    credit: 'Created and designed by Jorge Baigorri.',
+    intro: 'Enter the password to open the catalog.',
+    help: 'Need a password? Ask your administrator.',
+    show: 'Show',
+    hide: 'Hide',
+    clear: 'Clear',
+    latest: 'Most recent',
+    older: 'Earlier',
+    order: ' · newest first',
+    source: 'Source',
+    example: 'e.g. Caterpillar 966',
     disclaimer: 'This is a test site. It is not an official ANSUL or Johnson Controls website.',
     query: 'Equipment make or model',
-    example: 'e.g. Liebherr L586',
     results: 'Matching estimates',
     browse: count => 'Search ' + count + ' estimates.',
-    found: count => count + (count === 1 ? ' estimate found.' : ' estimates found.'),
+    found: count => count + (count === 1 ? ' estimate found' : ' estimates found'),
     limit: ' Enter a more specific model to narrow the results.',
     none: 'No matches. Try the make and model code.',
     missing: 'Unavailable in the estimate',
@@ -123,6 +143,8 @@ unlockForm.addEventListener('submit', async event => {
       key: normalize(record.name + ' ' + record.estimate)
     }));
     passphrase.value = '';
+    passphrase.type = 'password';
+    intro.hidden = true;
     unlockForm.hidden = true;
     document.querySelector('#search-panel').hidden = false;
     input.disabled = false;
@@ -143,16 +165,21 @@ function element(tag, value) {
   return node;
 }
 
-function metric(label, lines) {
+function metric(label, items, total = '') {
   const group = element('div');
-  const value = element('dd');
-  if (lines.length === 1) {
-    value.textContent = lines[0];
-  } else if (lines.length) {
+  group.className = 'metric';
+  const value = element('dd', total);
+  if (items.length) {
     const list = element('ul');
-    list.append(...lines.map(line => element('li', line)));
+    for (const {description, part} of items) {
+      const line = element('li', description);
+      const number = element('span', 'P/N ' + part);
+      number.className = 'part-number';
+      line.append(number);
+      list.append(line);
+    }
     value.append(list);
-  } else {
+  } else if (!total) {
     value.textContent = t.missing;
   }
   group.append(element('dt', label), value);
@@ -207,36 +234,56 @@ function resultActions(message) {
   return [actions, feedback, manualCopy];
 }
 
-function renderRecord(record, open) {
-  const card = element('details');
-  card.open = open;
-  const heading = element('summary', record.name);
+function renderRecord(record, latestDate) {
+  const card = element('article');
+  card.className = 'estimate';
+  const heading = element('header');
+  heading.className = 'estimate-header';
+  const identity = element('div');
   const units = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 });
   const date = record.date ? new Intl.DateTimeFormat(t.locale, {
     year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC'
   }).format(new Date(record.date)) : t.unknownDate;
-  heading.append(element('small', record.estimate ? date + ' · ' + record.estimate : date));
+  const meta = element('p', record.estimate ? date + ' · ' + record.estimate : date);
+  meta.className = 'estimate-meta';
+  identity.append(element('h2', record.name), meta);
+  heading.append(identity);
+  if (record.date) {
+    const latest = record.date === latestDate;
+    const badge = element('span', latest ? t.latest : t.older);
+    badge.className = latest ? 'badge badge-latest' : 'badge';
+    heading.append(badge);
+  }
+
+  const total = record.agent.length ? units.format(record.gallons) + t.gallonUnit : '';
   const fields = [
-    [t.gallons, record.agent.length ? [units.format(record.gallons) + t.gallonUnit] : []],
-    [t.nozzles, record.nozzles.map(([qty, model, part]) => qty + ' × ' + model + ' · P/N ' + part)],
-    [t.tanks, record.tanks.map(([qty, model, part, , capacity]) =>
-      qty + ' × ' + model + (capacity === null ? '' : ' · ' + units.format(capacity) + t.perTank) + ' · P/N ' + part)]
+    [t.gallons, record.agent.map(([qty, gallons, part]) => ({
+      description: qty + ' × ' + units.format(gallons) + t.gallonUnit, part
+    })), total],
+    [t.nozzles, record.nozzles.map(([qty, model, part]) => ({
+      description: qty + ' × ' + model, part
+    }))],
+    [t.tanks, record.tanks.map(([qty, model, part, , capacity]) => ({
+      description: qty + ' × ' + model + (capacity === null ? '' : ' · ' + units.format(capacity) + t.perTank), part
+    }))]
   ];
   const specs = element('dl');
-  specs.append(...fields.map(([label, lines]) => metric(label, lines)));
+  specs.append(...fields.map(([label, items, amount]) => metric(label, items, amount)));
   const pages = [...new Set([...record.agent.map(p => p[3]), ...record.nozzles.map(p => p[3]), ...record.tanks.map(p => p[3])])].sort((a,b) => a-b);
-  const source = element('p', record.file + ' · ' + t.page + ' ' + pages.join(', ') + ' · ' + record.folder);
+  const source = element('p', t.source + ': ' + record.file + ' · ' + t.page + ' ' + pages.join(', ') + ' · ' + record.folder);
   source.className = 'source';
-  const note = element('p', t.note);
-  note.className = 'source';
   const message = [
-    record.name + ' · ' + date + (record.estimate ? ' · ' + record.estimate : ''),
-    ...fields.map(([label, lines]) => label + ': ' + (lines.join(' / ') || t.missing)),
+    record.name + ' · ' + meta.textContent,
+    ...fields.map(([label, items, amount]) => {
+      const values = items.map(({description, part}) => description + ' · P/N ' + part);
+      if (amount) values.unshift(amount);
+      return label + ': ' + (values.join(' / ') || t.missing);
+    }),
     '',
     source.textContent,
-    note.textContent
+    t.note
   ].join('\n');
-  card.append(heading, specs, ...resultActions(message), source, note);
+  card.append(heading, specs, ...resultActions(message), source);
   return card;
 }
 
@@ -244,6 +291,8 @@ function render() {
   const search = normalize(input.value);
   const tokens = search.split(' ').filter(Boolean);
   const compact = search.replaceAll(' ', '');
+  clearQuery.hidden = !input.value;
+  quoteNote.hidden = true;
   results.replaceChildren();
   if (!tokens.length) {
     status.textContent = t.browse(index.length);
@@ -251,14 +300,21 @@ function render() {
   }
 
   const matches = index.filter(({key}) => tokens.every(token => key.includes(token)) ||
-    key.replaceAll(' ', '').includes(compact));
+    key.replaceAll(' ', '').includes(compact))
+    .sort((a, b) => b.record.date.localeCompare(a.record.date));
   const displayLimit = 30;
   status.textContent = matches.length
-    ? t.found(matches.length) +
+    ? t.found(matches.length) + (matches.length > 1 ? t.order : '') +
       (matches.length > displayLimit ? t.limit : '')
     : t.none;
-  results.append(...matches.slice(0, displayLimit).map(({record}, i) =>
-    renderRecord(record, i === 0 && (matches.length === 1 || matches.every(match => match.record.name === record.name)))));
+  const latestDates = new Map();
+  for (const {record} of matches) {
+    const model = normalize(record.name);
+    if (!latestDates.has(model)) latestDates.set(model, record.date);
+  }
+  results.append(...matches.slice(0, displayLimit).map(({record}) =>
+    renderRecord(record, latestDates.get(normalize(record.name)))));
+  quoteNote.hidden = !matches.length;
 }
 
 function setLanguage(value) {
@@ -270,7 +326,13 @@ function setLanguage(value) {
   document.querySelector('meta[name="apple-mobile-web-app-title"]').content = t.title;
   document.querySelector('#brand-title').textContent = t.title;
   document.querySelector('h1').textContent = t.heading;
-  document.querySelector('#site-credit').textContent = t.credit;
+  document.querySelector('#site-credit-es').hidden = selected !== 'es';
+  document.querySelector('#site-credit-en').hidden = selected !== 'en';
+  intro.textContent = t.intro;
+  document.querySelector('#access-help').textContent = t.help;
+  clearQuery.textContent = t.clear;
+  quoteNote.textContent = t.note;
+  updatePasswordToggle();
   document.querySelector('#disclaimer').textContent = t.disclaimer;
   document.querySelector('label[for="query"]').textContent = t.query;
   input.placeholder = t.example;
@@ -280,6 +342,20 @@ function setLanguage(value) {
   results.setAttribute('aria-label', t.results);
   render();
 }
+
+function updatePasswordToggle() {
+  togglePassword.textContent = passphrase.type === 'password' ? t.show : t.hide;
+}
+
+togglePassword.addEventListener('click', () => {
+  passphrase.type = passphrase.type === 'password' ? 'text' : 'password';
+  updatePasswordToggle();
+});
+clearQuery.addEventListener('click', () => {
+  input.value = '';
+  render();
+  input.focus();
+});
 
 let savedLanguage;
 try {

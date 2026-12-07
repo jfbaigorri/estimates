@@ -3,57 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#172e9e">
+<meta name="theme-color" content="#1d2e8c">
 <title>Estimaciones</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Estimaciones">
-<style>
-:root{font:16px/1.5 system-ui,sans-serif;color:#172344;background:#f1f4fc;color-scheme:light}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}main{flex:1}header{background:white;border-bottom:4px solid #172e9e}
-.wrap{width:min(100% - 2rem,52rem);margin:auto}header .wrap{display:flex;align-items:center;gap:1rem;padding:1rem 0}
-header img{width:clamp(7.5rem,28vw,10rem);height:auto}header span{font-weight:700;color:#172e9e}
-#language{margin-left:auto;min-height:44px;font:inherit;color:#172e9e;background:white;border:1px solid #7380a4;border-radius:.5rem;padding:.35rem .65rem}
-@media(max-width:25rem){header .wrap{flex-wrap:wrap;gap:.55rem}}
-main{padding:2.5rem 0}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.05;margin:0 0 1.4rem}
-.disclaimer{margin:0 0 1.25rem;padding:.75rem 1rem;border-left:3px solid #172e9e;border-radius:.25rem;background:#e5ebff;color:#172344}
-label{display:block;font-weight:650;margin-bottom:.4rem}input{font:inherit;width:100%;min-height:3.25rem;padding:.65rem .9rem;border:1px solid #7380a4;border-radius:.65rem;background:white;color:inherit}
-input:focus-visible,summary:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #172e9e;outline-offset:2px}
-#status{color:#4a577a;margin:1rem 0}details{background:white;border:1px solid #cbd3eb;border-radius:.75rem;margin-bottom:.75rem;padding:1rem}
-summary{cursor:pointer;font-weight:700}summary small{display:block;font-weight:500;color:#4a577a;padding-top:.3rem}
-dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:1rem 0}
-dl div{padding:.75rem;background:#eef2ff;border-radius:.5rem}dt{font-size:.9rem;font-weight:700;color:#172e9e}dd{margin:.25rem 0 0;overflow-wrap:anywhere}ul{padding-left:1.15rem;margin:0}li+li{margin-top:.45rem}.source{font-size:.875rem;color:#4a577a;margin-bottom:0;overflow-wrap:anywhere}
-#unlock-form button{font:inherit;font-weight:650;min-height:44px;border:0;border-radius:.5rem;padding:.5rem 1rem;margin-top:.65rem;background:#172e9e;color:white;cursor:pointer}
-#unlock-status{color:#4a577a}#unlock-status:empty{display:none}
-.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
-.actions button{font:inherit;font-weight:650;min-height:44px;border-radius:.5rem;border:1px solid #172e9e;padding:.5rem .85rem;cursor:pointer;background:#172e9e;color:white}
-.actions button+button{background:white;color:#172e9e}
-.feedback{font-size:.875rem;color:#4a577a;margin:0}
-.feedback:not(:empty){margin-top:.5rem}
-textarea{width:100%;margin-top:.5rem;padding:.6rem;font:inherit;border:1px solid #7380a4;border-radius:.5rem}
-footer{border-top:1px solid #cbd3eb;color:#4a577a;font-size:.875rem}footer .wrap{padding:1rem 0}
-@media(max-width:39rem){main{padding:1.75rem 0}dl{grid-template-columns:1fr}}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header><div class="wrap"><img src="ansul.png" width="769" height="245" alt="ANSUL"><span id="brand-title">Estimaciones</span><select id="language" aria-label="Idioma / Language" disabled><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></div></header>
+<header class="site-header"><div class="wrap"><img src="ansul.png" width="769" height="245" alt="ANSUL"><span id="brand-title">Estimaciones</span><div class="language-control"><select id="language" aria-label="Idioma / Language" disabled><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></div></div></header>
 <main class="wrap">
 <h1>Consulta de estimaciones</h1>
-<p id="disclaimer" class="disclaimer">Este sitio es de prueba y no es una página oficial de ANSUL ni de Johnson Controls.</p>
-<form id="unlock-form">
+<p id="intro" class="intro">Ingresa la contraseña para abrir el catálogo.</p>
+<div class="disclaimer"><span class="warning-icon" aria-hidden="true">!</span><span id="disclaimer">Sitio de prueba: no es una página oficial de ANSUL ni de Johnson Controls.</span></div>
+<form id="unlock-form" class="panel">
 <label for="passphrase">Contraseña del catálogo</label>
+<div class="field">
 <input id="passphrase" type="password" autocomplete="current-password" required>
-<button id="unlock-button" type="submit">Abrir catálogo</button>
+<button id="toggle-password" type="button" aria-controls="passphrase">Mostrar</button>
+</div>
+<button id="unlock-button" class="primary" type="submit">Abrir catálogo</button>
+<p id="access-help" class="help">¿Sin contraseña? Solicítala a tu administrador.</p>
 <p id="unlock-status" role="status"></p>
 </form>
 <div id="search-panel" hidden>
 <label for="query">Marca o modelo del equipo</label>
-<input id="query" type="search" autocomplete="off" placeholder="Ej. Liebherr L586" disabled>
+<div class="field">
+<span class="search-icon" aria-hidden="true"></span>
+<input id="query" type="search" autocomplete="off" placeholder="Ej. Caterpillar 966" disabled>
+<button id="clear-query" type="button" hidden>Borrar</button>
+</div>
 <p id="status" role="status">Cargando estimaciones…</p>
 <section id="results" aria-label="Estimaciones encontradas"></section>
+<p id="quote-note" class="quote-note" hidden></p>
 </div>
 </main>
-<footer><div class="wrap" id="site-credit">Creado y diseñado por A-Teams</div></footer>
-<script src="app.js"></script>
+<footer><div class="wrap"><span id="site-credit-es" lang="es">Creado y diseñado por A-Teams</span><span id="site-credit-en" lang="en" hidden>Created and designed by A-Teams</span></div></footer>
+<script src="app.js?v=interfaz"></script>
 </body>
 </html>
