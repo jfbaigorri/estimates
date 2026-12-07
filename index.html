@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Estimaciones">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=partes">
 </head>
 <body>
 <header class="site-header"><div class="wrap"><img src="ansul.png" width="769" height="245" alt="ANSUL"><span id="brand-title">Estimaciones</span><div class="language-control"><select id="language" aria-label="Idioma / Language" disabled><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></div></div></header>
@@ -26,6 +26,10 @@
 <p id="access-help" class="help">¿Sin contraseña? Solicítala a tu administrador.</p>
 <p id="unlock-status" role="status"></p>
 </form>
+<nav id="search-modes" class="search-modes" aria-label="Tipo de búsqueda" hidden>
+<button id="equipment-mode" type="button" aria-pressed="true">Por equipo</button>
+<button id="parts-mode" type="button" aria-pressed="false">Por número de parte</button>
+</nav>
 <div id="search-panel" hidden>
 <label for="query">Marca o modelo del equipo</label>
 <div class="field">
@@ -37,8 +41,18 @@
 <section id="results" aria-label="Estimaciones encontradas"></section>
 <p id="quote-note" class="quote-note" hidden></p>
 </div>
+<section id="parts-panel" hidden aria-labelledby="parts-label">
+<label id="parts-label" for="part-query">Número de parte</label>
+<div class="field">
+<span class="search-icon" aria-hidden="true"></span>
+<input id="part-query" type="search" autocomplete="off" spellcheck="false" placeholder="Ej. 448640 o A16381">
+<button id="clear-part" type="button" hidden>Borrar</button>
+</div>
+<p id="parts-status" class="parts-status" role="status"></p>
+<ul id="part-results" class="part-results" aria-label="Números de parte encontrados"></ul>
+</section>
 </main>
 <footer><div class="wrap"><span id="site-credit-es" lang="es">Creado y diseñado por A-Teams</span><span id="site-credit-en" lang="en" hidden>Created and designed by A-Teams</span></div></footer>
-<script src="app.js?v=interfaz"></script>
+<script src="app.js?v=partes"></script>
 </body>
 </html>

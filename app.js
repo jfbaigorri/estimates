@@ -124,20 +124,11 @@ unlockForm.addEventListener('submit', async event => {
   showUnlockState('unlocking');
   const password = passphrase.value;
   try {
-    const response = await fetch('catalogo.enc');
-    if (!response.ok) throw new Error('Catalog fetch failed');
-    const payload = new Uint8Array(await response.arrayBuffer());
-    if (payload.length < 45 || payload[0] !== 1) throw new Error('Unsupported catalog format');
     const material = await crypto.subtle.importKey(
       'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']
     );
-    const key = await crypto.subtle.deriveKey({
-      name: 'PBKDF2', hash: 'SHA-256', salt: payload.subarray(1, 17), iterations: 600000
-    }, material, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-    const decoded = await crypto.subtle.decrypt({
-      name: 'AES-GCM', iv: payload.subarray(17, 29)
-    }, key, payload.subarray(29));
-    const records = JSON.parse(new TextDecoder().decode(decoded));
+    const records = await decryptCatalog('catalogo.enc', material);
+    partKey = material;
     index = records.map(record => ({
       record,
       key: normalize(record.name + ' ' + record.estimate)
@@ -146,6 +137,7 @@ unlockForm.addEventListener('submit', async event => {
     passphrase.type = 'password';
     intro.hidden = true;
     unlockForm.hidden = true;
+    document.querySelector('#search-modes').hidden = false;
     document.querySelector('#search-panel').hidden = false;
     input.disabled = false;
     render();
@@ -158,6 +150,20 @@ unlockForm.addEventListener('submit', async event => {
     unlockButton.disabled = false;
   }
 });
+
+async function decryptCatalog(path, material) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error('Catalog fetch failed');
+  const payload = new Uint8Array(await response.arrayBuffer());
+  if (payload.length < 45 || payload[0] !== 1) throw new Error('Unsupported catalog format');
+  const key = await crypto.subtle.deriveKey({
+    name: 'PBKDF2', hash: 'SHA-256', salt: payload.subarray(1, 17), iterations: 600000
+  }, material, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  const decoded = await crypto.subtle.decrypt({
+    name: 'AES-GCM', iv: payload.subarray(17, 29)
+  }, key, payload.subarray(29));
+  return JSON.parse(new TextDecoder().decode(decoded));
+}
 
 function element(tag, value) {
   const node = document.createElement(tag);
@@ -340,6 +346,7 @@ function setLanguage(value) {
   unlockButton.textContent = t.unlock;
   showUnlockState(unlockState);
   results.setAttribute('aria-label', t.results);
+  translateParts();
   render();
 }
 
@@ -373,4 +380,116 @@ language.addEventListener('change', () => {
     // The current selection remains active for this visit.
   }
 });
+const equipmentMode = document.querySelector('#equipment-mode');
+const partsMode = document.querySelector('#parts-mode');
+const partsPanel = document.querySelector('#parts-panel');
+const partInput = document.querySelector('#part-query');
+const partStatus = document.querySelector('#parts-status');
+const partResults = document.querySelector('#part-results');
+const clearPart = document.querySelector('#clear-part');
+const partText = {
+  es: {
+    modes: 'Tipo de búsqueda', equipment: 'Por equipo', parts: 'Por número de parte',
+    label: 'Número de parte', example: 'Ej. 448640 o A16381', results: 'Números de parte encontrados',
+    loading: 'Cargando el índice de los manuales…', unavailable: 'No se pudo abrir el índice. Vuelve a seleccionar Por número de parte para reintentar.',
+    hint: 'Escribe al menos 2 caracteres del número de parte.', none: 'Sin coincidencias en los manuales indexados.',
+    count: n => n === 1 ? '1 número de parte encontrado' : n + ' números de parte encontrados',
+    limit: ' · escribe más caracteres para acotar la búsqueda', pages: 'pág. PDF'
+  },
+  en: {
+    modes: 'Search type', equipment: 'By equipment', parts: 'By part number',
+    label: 'Part number', example: 'e.g. 448640 or A16381', results: 'Matching part numbers',
+    loading: 'Loading the manual index…', unavailable: 'Could not open the index. Select By part number again to retry.',
+    hint: 'Enter at least 2 characters of the part number.', none: 'No matches in the indexed manuals.',
+    count: n => n === 1 ? '1 part number found' : n + ' part numbers found',
+    limit: ' · enter more characters to narrow the results', pages: 'PDF p.'
+  }
+};
+let partKey;
+let parts;
+let partLoad = 'loading';
+
+function translateParts() {
+  const labels = partText[language.value];
+  document.querySelector('#search-modes').setAttribute('aria-label', labels.modes);
+  equipmentMode.textContent = labels.equipment;
+  partsMode.textContent = labels.parts;
+  document.querySelector('#parts-label').textContent = labels.label;
+  partInput.placeholder = labels.example;
+  clearPart.textContent = t.clear;
+  partResults.setAttribute('aria-label', labels.results);
+  renderParts();
+}
+
+function renderParts() {
+  const labels = partText[language.value];
+  const term = partInput.value.replace(/[^a-z0-9]/gi, '').toUpperCase();
+  clearPart.hidden = !partInput.value;
+  partResults.replaceChildren();
+  if (!parts || term.length < 2) {
+    partStatus.textContent = parts ? labels.hint : labels[partLoad];
+    return;
+  }
+  const matches = parts.filter(record => record.number.includes(term));
+  matches.sort((a, b) => {
+    const rank = code => code === term ? 0 : code.startsWith(term) ? 1 : 2;
+    return rank(a.number) - rank(b.number);
+  });
+  const limit = 12;
+  partStatus.textContent = matches.length
+    ? labels.count(matches.length) + (matches.length > limit ? labels.limit : '')
+    : labels.none;
+  for (const record of matches.slice(0, limit)) {
+    const item = element('li');
+    const entry = element('details');
+    const title = element('summary');
+    title.append(element('strong', record.number), element('span', record.description));
+    const sources = element('ul');
+    sources.className = 'part-sources';
+    for (const source of record.sources) {
+      sources.append(element('li', source.file + ' · ' + labels.pages + ' ' + source.pages.join(', ')));
+    }
+    entry.append(title, sources);
+    entry.open = matches.length === 1;
+    item.append(entry);
+    partResults.append(item);
+  }
+}
+
+async function selectSearchMode(showParts) {
+  equipmentMode.setAttribute('aria-pressed', String(!showParts));
+  partsMode.setAttribute('aria-pressed', String(showParts));
+  document.querySelector('#search-panel').hidden = showParts;
+  partsPanel.hidden = !showParts;
+  (showParts ? partInput : input).focus();
+  if (!showParts || parts || !partKey) return;
+  const material = partKey;
+  partKey = undefined;
+  partLoad = 'loading';
+  renderParts();
+  try {
+    parts = await decryptCatalog('partes.enc', material);
+  } catch {
+    partLoad = 'unavailable';
+    partKey = material;
+  }
+  renderParts();
+}
+
+equipmentMode.addEventListener('click', () => selectSearchMode(false));
+partsMode.addEventListener('click', () => selectSearchMode(true));
+partInput.addEventListener('input', renderParts);
+partInput.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowDown') return;
+  const first = partResults.querySelector('summary');
+  if (!first) return;
+  event.preventDefault();
+  first.focus();
+});
+clearPart.addEventListener('click', () => {
+  partInput.value = '';
+  renderParts();
+  partInput.focus();
+});
+
 setLanguage(savedLanguage);

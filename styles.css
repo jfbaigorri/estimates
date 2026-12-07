@@ -117,3 +117,14 @@ footer .wrap { padding: .8rem 0 calc(.8rem + env(safe-area-inset-bottom)); }
   #brand-title { font-size: .875rem; }
   #language { padding-left: .55rem; }
 }
+
+.search-modes { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:1.15rem; }
+.search-modes button { color:var(--navy); background:#fff; border:1px solid var(--field); }
+.search-modes button[aria-pressed="true"] { color:#fff; background:var(--navy); border-color:var(--navy); }
+.parts-status { color:var(--muted); font-size:.875rem; margin:.8rem 0; }
+.part-results, .part-sources { list-style:none; padding:0; margin:0; }
+.part-results > li { margin-bottom:.55rem; background:#fff; border:1px solid var(--line); border-radius:12px; }
+.part-results summary { min-height:48px; padding:.7rem .9rem; cursor:pointer; overflow-wrap:anywhere; }
+.part-results summary strong { color:var(--navy); margin-right:.7rem; font-variant-numeric:tabular-nums; }
+.part-sources { padding:0 .9rem .75rem; color:var(--muted); font-size:.875rem; overflow-wrap:anywhere; }
+.part-sources li + li { margin-top:.45rem; }
