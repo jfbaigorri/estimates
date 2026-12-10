@@ -338,6 +338,7 @@ function setLanguage(value) {
   showUnlockState(unlockState);
   results.setAttribute('aria-label', t.results);
   translateParts();
+  showOfflineStatus();
   render();
 }
 
@@ -523,4 +524,79 @@ clearPart.addEventListener('click', () => {
   partInput.focus();
 });
 
+const offlineStatus = document.querySelector('#offline-status');
+const offlineText = {
+  es: {
+    ready: 'Copia sin internet lista en este dispositivo.',
+    offline: 'Sin internet · usando la copia guardada.',
+    updated: 'Actualización descargada. Recarga la página para usarla.',
+    failed: 'La copia sin internet no se pudo preparar. Vuelve a abrir la página con conexión.'
+  },
+  en: {
+    ready: 'Offline copy ready on this device.',
+    offline: 'Offline · using the saved copy.',
+    updated: 'Update downloaded. Reload to use it.',
+    failed: 'The offline copy could not be prepared. Reopen the page while connected.'
+  }
+};
+let offlineState;
+
+function showOfflineStatus() {
+  offlineStatus.hidden = !offlineState;
+  offlineStatus.textContent = offlineText[language.value][offlineState] || '';
+}
+
 setLanguage(savedLanguage);
+
+if ('serviceWorker' in navigator) {
+  const workers = navigator.serviceWorker;
+  const wasControlled = Boolean(workers.controller);
+  let registration;
+  let installed = wasControlled;
+  let newVersion = false;
+
+  function reportConnection() {
+    offlineState = installed
+      ? newVersion && navigator.onLine ? 'updated' : navigator.onLine ? 'ready' : 'offline'
+      : undefined;
+    showOfflineStatus();
+  }
+
+  function checkForUpdates() {
+    reportConnection();
+    if (navigator.onLine && registration) registration.update().catch(() => {});
+  }
+
+  workers.addEventListener('controllerchange', () => {
+    newVersion = installed;
+    installed = true;
+    reportConnection();
+  });
+  window.addEventListener('online', checkForUpdates);
+  window.addEventListener('offline', reportConnection);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkForUpdates();
+  });
+
+  reportConnection();
+  workers.register('./sw.js', {updateViaCache: 'none'}).then(current => {
+    registration = current;
+    const watchInstallation = () => {
+      const worker = registration.installing;
+      worker?.addEventListener('statechange', () => {
+        if (worker.state === 'redundant' && !installed) {
+          offlineState = 'failed';
+          showOfflineStatus();
+        }
+      });
+    };
+    registration.addEventListener('updatefound', watchInstallation);
+    watchInstallation();
+    checkForUpdates();
+  }).catch(() => {
+    if (!installed) {
+      offlineState = 'failed';
+      showOfflineStatus();
+    }
+  });
+}
