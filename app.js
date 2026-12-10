@@ -323,6 +323,8 @@ function setLanguage(value) {
   document.querySelector('h1').textContent = t.heading;
   document.querySelector('#site-credit-es').hidden = selected !== 'es';
   document.querySelector('#site-credit-en').hidden = selected !== 'en';
+  document.querySelector('#last-update-es').hidden = selected !== 'es';
+  document.querySelector('#last-update-en').hidden = selected !== 'en';
   intro.textContent = t.intro;
   document.querySelector('#access-help').textContent = t.help;
   clearQuery.textContent = t.clear;
