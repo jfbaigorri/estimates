@@ -381,7 +381,7 @@ const clearPart = document.querySelector('#clear-part');
 const partText = {
   es: {
     modes: 'Tipo de búsqueda', equipment: 'Por equipo', parts: 'Por número de parte',
-    label: 'Nombre o número de parte', example: 'Ej. LVS-5, nozzle o 448640', results: 'Partes encontradas', manual: 'Manual',
+    label: 'Nombre o número de parte', example: 'Ej. LVS-5, nozzle o 448640', results: 'Partes encontradas', manual: 'Manual', source: 'Fuente',
     loading: 'Cargando el índice de los manuales…', unavailable: 'No se pudo abrir el índice. Vuelve a seleccionar Por número de parte para reintentar.',
     hint: 'Escribe al menos 2 caracteres del nombre o número de parte.', none: 'Sin coincidencias en los manuales indexados.',
     count: n => n === 1 ? '1 número de parte encontrado' : n + ' números de parte encontrados',
@@ -389,7 +389,7 @@ const partText = {
   },
   en: {
     modes: 'Search type', equipment: 'By equipment', parts: 'By part number',
-    label: 'Part name or number', example: 'e.g. LVS-5, nozzle or 448640', results: 'Matching parts', manual: 'Manual',
+    label: 'Part name or number', example: 'e.g. LVS-5, nozzle or 448640', results: 'Matching parts', manual: 'Manual', source: 'Source',
     loading: 'Loading the manual index…', unavailable: 'Could not open the index. Select By part number again to retry.',
     hint: 'Enter at least 2 characters of the part name or number.', none: 'No matches in the indexed manuals.',
     count: n => n === 1 ? '1 part number found' : n + ' part numbers found',
@@ -412,7 +412,8 @@ function translateParts() {
   renderParts();
 }
 
-function describeManual(source, labels) {
+function describeSource(source, labels) {
+  if (!source.pages.length) return labels.source + ': ' + source.file;
   return labels.manual + ': ' + source.file + ' · ' + labels.pages + ' ' + source.pages.join(', ');
 }
 
@@ -463,7 +464,7 @@ function renderParts() {
     const expandable = record.sources.length > 1;
     const title = element(expandable ? 'summary' : 'div');
     title.append(element('strong', record.number), element('span', record.description));
-    const sourceLine = element('span', describeManual(record.sources[0], labels));
+    const sourceLine = element('span', describeSource(record.sources[0], labels));
     sourceLine.className = 'part-manual';
     title.append(sourceLine);
 
@@ -472,7 +473,7 @@ function renderParts() {
       const sources = element('ul');
       sources.className = 'part-sources';
       for (const source of record.sources.slice(1)) {
-        sources.append(element('li', describeManual(source, labels)));
+        sources.append(element('li', describeSource(source, labels)));
       }
       entry.append(title, sources);
       entry.open = matches.length === 1;
@@ -498,7 +499,7 @@ async function selectSearchMode(showParts) {
   partLoad = 'loading';
   renderParts();
   try {
-    parts = await decryptCatalog('partes.enc', material);
+    parts = await decryptCatalog('partes.enc?v=lista-ansul-20261210', material);
   } catch {
     partLoad = 'unavailable';
     partKey = material;
